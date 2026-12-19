@@ -255,7 +255,7 @@ type idTokenClaims struct {
 
 // SECURITY: OIDC Core §3.1.3.7: signature by a published key with an allowed alg, iss, aud, azp, exp, iat and nonce, all fail closed.
 func (c *Client) verify(ctx context.Context, meta *Metadata, raw, nonce string) (*IDToken, error) {
-	jws, err := jose.ParseSigned(raw, signingAlgs(meta))
+	jws, err := jose.ParseSignedCompact(raw, signingAlgs(meta))
 	if err != nil || len(jws.Signatures) != 1 {
 		return nil, &Error{Reason: ReasonIDToken, Err: fmt.Errorf("not a single-signature JWS with an allowed alg: %w", err)}
 	}

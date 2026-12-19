@@ -37,7 +37,7 @@ func signIn(t *testing.T, idp *oidcrptest.IDP) (*oidcrp.Client, *oidcrp.TokenSet
 
 func accessClaims(t *testing.T, raw string) (string, map[string]any) {
 	t.Helper()
-	jws, err := jose.ParseSigned(raw, []jose.SignatureAlgorithm{jose.RS256})
+	jws, err := jose.ParseSignedCompact(raw, []jose.SignatureAlgorithm{jose.RS256})
 	require.NoError(t, err)
 	var claims map[string]any
 	require.NoError(t, json.Unmarshal(jws.UnsafePayloadWithoutVerification(), &claims))
