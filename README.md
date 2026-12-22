@@ -1,10 +1,31 @@
 # oidcrp
 
-A small OpenID Connect relying party for Go: discovery, JWKS, the authorization code flow with PKCE, state and nonce, ID token verification, refresh, revocation and end-session.
+[![CI](https://github.com/altalune-id/oidcrp/actions/workflows/ci.yml/badge.svg)](https://github.com/altalune-id/oidcrp/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/altalune-id/oidcrp/actions/workflows/codeql.yml/badge.svg)](https://github.com/altalune-id/oidcrp/actions/workflows/codeql.yml)
+[![Release](https://img.shields.io/github/v/release/altalune-id/oidcrp?sort=semver)](https://github.com/altalune-id/oidcrp/releases/latest)
+[![Go Reference](https://pkg.go.dev/badge/github.com/altalune-id/oidcrp.svg)](https://pkg.go.dev/github.com/altalune-id/oidcrp)
+[![Go](https://img.shields.io/github/go-mod/go-version/altalune-id/oidcrp)](go.mod)
+[![License](https://img.shields.io/github/license/altalune-id/oidcrp)](LICENSE)
+
+A small OpenID Connect relying party for Go.
+
+## Features
+
+- Discovery, plus RFC 8414 authorization server metadata (`Config.OAuthMetadata`)
+- Authorization code flow with PKCE, state and nonce
+- ID token verification against a cached JWKS that fails closed on stale keys
+- Refresh (RFC 6749 Section 6), revocation (RFC 7009) and RP-initiated logout
+- Resource indicators (RFC 8707, `Config.Resource`)
+- CLI sign-in through a loopback redirect (RFC 8252, `RunLoopback`)
+- `oidcrptest`: an in-memory OpenID provider for tests
+
+## Install
 
 ```sh
 go get github.com/altalune-id/oidcrp
 ```
+
+## Usage
 
 ```go
 c := oidcrp.New(oidcrp.Config{
@@ -14,17 +35,31 @@ c := oidcrp.New(oidcrp.Config{
 	RedirectURI:  "https://notes.example/callback",
 	Scopes:       []string{"openid", "email", "profile"},
 })
-req, _ := oidcrp.NewAuthRequest("", "") // keep req (state, nonce, PKCE verifier) until the callback
+
+req, _ := oidcrp.NewAuthRequest("", "") // keep req until the callback
 authURL, _ := c.AuthCodeURL(ctx, req)
-// ...redirect the browser to authURL, then on the callback:
+
+// On the callback:
 tok, err := c.Exchange(ctx, oidcrp.ParseCallback(r.URL.Query()), req)
 ```
 
-For a CLI, `RunLoopback` signs a native client in through a loopback redirect (RFC 8252): register `http://127.0.0.1/callback` and it picks the port at run time. `OpenBrowser` opens the authorization URL.
-It returns a `TokenSet`; `Refresh` renews it (RFC 6749 Section 6) and `Revoke` revokes a token (RFC 7009). Set `Config.Resource` to send an RFC 8707 resource indicator.
+| Need | Use |
+| --- | --- |
+| Sign a CLI in | `RunLoopback` with `http://127.0.0.1/callback` registered; `OpenBrowser` opens the URL |
+| Keep the upstream tokens | `ExchangeTokens` returns the `TokenSet` |
+| Renew or revoke | `Refresh`, `Revoke` |
+| Test without a real provider | `oidcrptest.New(t)` |
 
-For an OAuth client that keeps the upstream tokens, `ExchangeTokens` returns the `TokenSet` from the callback; its `IDToken` is verified when `openid` is requested and nil otherwise. Set `Config.OAuthMetadata` to read RFC 8414 authorization server metadata first, then OIDC discovery when the server publishes none.
+Runnable examples: [pkg.go.dev](https://pkg.go.dev/github.com/altalune-id/oidcrp#pkg-examples).
 
-`oidcrptest` starts an in-memory OpenID provider for tests. See `example_test.go`.
+## Dependencies
 
-Dependencies: the standard library, golang.org/x/sync and go-jose. Licensed under Apache-2.0 (see `LICENSE` and `NOTICE`).
+The standard library, `golang.org/x/sync` and `go-jose`.
+
+## Versioning
+
+[Semantic versioning](https://semver.org). Before v1.0.0, a minor release may change the API; each change is listed in the [release notes](https://github.com/altalune-id/oidcrp/releases).
+
+## License
+
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE).
